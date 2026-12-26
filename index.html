@@ -1490,6 +1490,8 @@ function abrirAjustes() {
             : "Pon una etiqueta a algún libro y aparecerá aquí.",
         ...etiquetas);
 
+    window.seccionCuenta?.(seccion, boton, crear);
+
     const textoUltima = () => {
         const ultima = Number(localStorage.getItem("ultimaCopia")) || 0;
         return ultima
@@ -1657,6 +1659,15 @@ function guardar() {
             delete libro.eraPendiente;
         }
     });
+
+    const vistos = new Set();
+    libros.forEach(libro => {
+        if (!libro.id || vistos.has(libro.id)) {
+            libro.id = Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+        }
+        vistos.add(libro.id);
+    });
+    window.alGuardar?.();
 
     try {
         localStorage.setItem("libros", JSON.stringify(libros));
@@ -3241,6 +3252,7 @@ document.getElementById("soloFavoritos").addEventListener("change", renderizar);
     const destello = `<path ${f} d="M12 3l2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200z"/>`;
     const dibujos = {
         "🏷": `<path ${f} d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.500" cy="7.500" r="1"/>`,
+        "☁": `<path ${f} d="M7 18a4 4 0 0 1-.5-8 6 6 0 0 1 11.500 1.500A3.300 3.300 0 0 1 17.500 18z"/>`,
         "🌙": `<path ${f} d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>`,
         "☀": `<circle ${f} cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>`,
         "📖": `<path ${f} d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1z"/><path d="M12 6v14"/>`,
@@ -3296,5 +3308,282 @@ document.getElementById("soloFavoritos").addEventListener("change", renderizar);
 
 
 
+<script type="module">
+// =====================================================
+// ☁ CUENTA Y SINCRONIZACIÓN CON FIREBASE
+// =====================================================
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+    from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, collection, doc, writeBatch, onSnapshot, getDocsFromServer, getDocFromServer }
+    from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+// Estos datos son públicos: quien protege tus libros son las reglas de Firestore
+const app = initializeApp({
+    apiKey: "AIzaSyB7lqtCX4rRiSe5F3aCMKH6cbvDG2ueJ3g",
+    authDomain: "mi-estanteria-9f575.firebaseapp.com",
+    projectId: "mi-estanteria-9f575",
+    storageBucket: "mi-estanteria-9f575.firebasestorage.app",
+    messagingSenderId: "263371499622",
+    appId: "1:263371499622:web:f47c24901a96f9ab1825a7"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let usuario = null;
+let estado = "";
+let listo = false;          // ya se ha hecho la primera carga
+let temporizador = null;
+let parar = [];
+let nube = new Map();       // id -> libro tal como está en la nube
+let metaNube = "";
+
+const coleccion = () => collection(db, "usuarios", usuario.uid, "libros");
+const refMeta = () => doc(db, "usuarios", usuario.uid, "datos", "meta");
+const reglas = () => localStorage.getItem("etiquetas") || "{}";
+
+function ponerEstado(texto) {
+    estado = texto;
+    const p = document.getElementById("estadoCuenta");
+    if (p) p.textContent = texto;
+}
+
+// Lo que se sube de cada libro
+function limpiar(libro) {
+    const copia = JSON.parse(JSON.stringify(libro));
+    delete copia.buscandoPortada;
+    // Un documento admite 1 MiB: una portada enorme se queda solo en este dispositivo
+    if (JSON.stringify(copia).length > 700000) {
+        copia.caratula = null;
+        copia.portadaLocal = true;
+    }
+    return copia;
+}
+
+// Compara sin depender del orden de los campos
+const firma = o => JSON.stringify(o, (k, v) =>
+    v && typeof v === "object" && !Array.isArray(v)
+        ? Object.fromEntries(Object.entries(v).sort())
+        : v);
+
+async function subir({ borrar = true } = {}) {
+    clearTimeout(temporizador);
+    temporizador = null;
+    if (!usuario || !listo) return;
+
+    const cambios = [];
+    const ids = new Set();
+    for (const libro of libros) {
+        ids.add(libro.id);
+        const datos = limpiar(libro);
+        if (firma(datos) !== firma(nube.get(libro.id))) {
+            cambios.push({ id: libro.id, datos });
+            nube.set(libro.id, datos);
+        }
+    }
+    if (borrar) {
+        for (const id of [...nube.keys()]) {
+            if (!ids.has(id)) {
+                cambios.push({ id, datos: null });
+                nube.delete(id);
+            }
+        }
+    }
+    const meta = { orden: libros.map(l => l.id), etiquetas: reglas() };
+    const metaCambia = firma(meta) !== metaNube;
+    if (!cambios.length && !metaCambia) {
+        localStorage.removeItem("sinSubir");
+        return;
+    }
+    metaNube = firma(meta);
+
+    ponerEstado("Guardando en la nube…");
+    try {
+        // En tandas pequeñas, para no pasar el límite de tamaño de cada envío
+        const envios = [];
+        let tanda = writeBatch(db), cuenta = 0, peso = 0;
+        for (const { id, datos } of cambios) {
+            const tam = datos ? JSON.stringify(datos).length : 100;
+            if (cuenta && (cuenta >= 400 || peso + tam > 4000000)) {
+                envios.push(tanda.commit());
+                tanda = writeBatch(db);
+                cuenta = 0;
+                peso = 0;
+            }
+            const ref = doc(coleccion(), id);
+            if (datos) tanda.set(ref, datos);
+            else tanda.delete(ref);
+            cuenta++;
+            peso += tam;
+        }
+        tanda.set(refMeta(), meta);
+        envios.push(tanda.commit());
+        await Promise.all(envios);
+        if (!temporizador) localStorage.removeItem("sinSubir");
+        ponerEstado("Todo sincronizado ✅");
+    } catch (err) {
+        console.error(err);
+        nube = new Map();
+        metaNube = "";
+        ponerEstado("No se pudo guardar en la nube. Tus libros siguen en este dispositivo.");
+    }
+}
+
+window.alGuardar = () => {
+    // Sin cambios respecto a la nube no hace falta apuntar nada
+    localStorage.setItem("sinSubir", "si");
+    if (!usuario || !listo) return;
+    clearTimeout(temporizador);
+    temporizador = setTimeout(subir, 800);
+};
+
+// Pone en la estantería lo que hay en la nube
+function aplicar(remotos, meta) {
+    const locales = new Map(libros.map(l => [l.id, l]));
+    const posicion = new Map((meta?.orden || []).map((id, i) => [id, i]));
+    libros = [...remotos.values()]
+        .sort((a, b) => (posicion.get(a.id) ?? 1e9) - (posicion.get(b.id) ?? 1e9))
+        .map(remoto => {
+            const local = locales.get(remoto.id) || {};
+            const portada = remoto.portadaLocal ? local.caratula : remoto.caratula;
+            // Se conserva el mismo objeto, para no romper lo que esté abierto
+            Object.keys(local).forEach(k => delete local[k]);
+            return normalizarLibro(Object.assign(local, JSON.parse(JSON.stringify(remoto)), { caratula: portada ?? null }));
+        });
+    if (meta?.etiquetas) localStorage.setItem("etiquetas", meta.etiquetas);
+    try { localStorage.setItem("libros", JSON.stringify(libros)); } catch (err) { console.error(err); }
+    renderizar();
+}
+
+const ocupado = () => document.querySelector(".modal.activo, .libro.dragging");
+
+function escuchar() {
+    let remotos = null, meta = null, espera = null;
+    const actualizar = () => {
+        clearTimeout(espera);
+        if (!remotos || !meta) return;
+        // Con un panel abierto o cambios sin enviar, se espera un momento
+        if (ocupado() || temporizador) {
+            espera = setTimeout(actualizar, 700);
+            return;
+        }
+        const igual = remotos.size === libros.length &&
+            libros.every((l, i) => meta.orden?.[i] === l.id && firma(limpiar(l)) === firma(remotos.get(l.id)));
+        nube = new Map(remotos);
+        metaNube = firma(meta);
+        if (!igual || meta.etiquetas !== reglas()) aplicar(remotos, meta);
+    };
+    const opciones = { includeMetadataChanges: true };
+    const confirmado = s => !s.metadata.hasPendingWrites && !s.metadata.fromCache;
+    const fallo = err => {
+        console.error(err);
+        ponerEstado("Sin conexión con la nube. Revisa las reglas de Firestore.");
+    };
+
+    parar = [
+        onSnapshot(coleccion(), opciones, s => {
+            if (!confirmado(s)) return;
+            remotos = new Map(s.docs.map(d => [d.id, d.data()]));
+            actualizar();
+        }, fallo),
+        onSnapshot(refMeta(), opciones, s => {
+            if (!confirmado(s) || !s.exists()) return;
+            meta = s.data();
+            actualizar();
+        }, fallo),
+        () => clearTimeout(espera)
+    ];
+}
+
+async function primeraCarga() {
+    ponerEstado("Sincronizando…");
+    const [docs, metaDoc] = await Promise.all([getDocsFromServer(coleccion()), getDocFromServer(refMeta())]);
+    nube = new Map(docs.docs.map(d => [d.id, d.data()]));
+    const meta = metaDoc.exists() ? metaDoc.data() : null;
+    metaNube = meta ? firma(meta) : "";
+
+    const dueno = localStorage.getItem("duenoLibros");
+    const sinSubir = localStorage.getItem("sinSubir") === "si";
+
+    // Copia de cómo estaba este dispositivo, por si acaso
+    try { localStorage.setItem("copiaAntesDeSincronizar", JSON.stringify(libros)); } catch { /* sin espacio */ }
+
+    if (!dueno || (dueno === usuario.uid && sinSubir)) {
+        // Primera vez, o cambios hechos sin conexión: se juntan sin borrar nada
+        const clave = l => `${l.titulo}|${l.autor}`.toLowerCase().trim();
+        const primeraVez = !dueno;
+        const enNube = new Set([...nube.values()].map(clave));
+        const propios = libros.filter(l => !primeraVez || nube.has(l.id) || !enNube.has(clave(l)));
+        const ids = new Set(propios.map(l => l.id));
+        const otros = [...nube.values()].filter(l => !ids.has(l.id)).map(l => normalizarLibro({ ...l }));
+        libros = [...propios, ...otros];
+        localStorage.setItem("etiquetas",
+            JSON.stringify({ ...JSON.parse(meta?.etiquetas || "{}"), ...JSON.parse(reglas()) }));
+        localStorage.setItem("libros", JSON.stringify(libros));
+        listo = true;
+        renderizar();
+        await subir({ borrar: false });
+    } else {
+        // La nube manda (también si este dispositivo tenía los libros de otra cuenta)
+        if (meta || dueno !== usuario.uid) aplicar(nube, meta);
+        listo = true;
+        localStorage.removeItem("sinSubir");
+        if (!meta) await subir();
+    }
+
+    localStorage.setItem("duenoLibros", usuario.uid);
+    ponerEstado("Todo sincronizado ✅");
+    escuchar();
+}
+
+async function entrar() {
+    try {
+        await signInWithPopup(auth, new GoogleAuthProvider());
+    } catch (err) {
+        console.error(err);
+        ponerEstado(location.protocol === "file:"
+            ? "Inicia sesión desde la web publicada, no desde el archivo."
+            : `No se pudo iniciar sesión (${err.code || "error"})`);
+    }
+}
+
+window.seccionCuenta = (seccion, boton, crear) => {
+    const caja = usuario
+        ? seccion("☁ Tu cuenta", `Sesión iniciada como ${usuario.email}`,
+            boton("Cerrar sesión", async () => {
+                await subir();
+                await signOut(auth);
+                cerrarInfo();
+            }))
+        : seccion("☁ Tu cuenta", "Inicia sesión para ver tus libros desde cualquier sitio.",
+            boton("Entrar con Google", entrar));
+    const p = crear("p", estado, "ajuste-estado");
+    p.id = "estadoCuenta";
+    p.setAttribute("role", "status");
+    caja.append(p);
+};
+
+onAuthStateChanged(auth, async user => {
+    parar.forEach(f => f());
+    parar = [];
+    listo = false;
+    nube = new Map();
+    usuario = user;
+    ponerEstado("");
+
+    // Si Ajustes está abierto, se repinta con la sesión nueva
+    if (document.getElementById("info").classList.contains("activo") &&
+        document.getElementById("infoTitulo").textContent.includes("Ajustes")) abrirAjustes();
+
+    if (user) {
+        try {
+            await primeraCarga();
+        } catch (err) {
+            console.error(err);
+            ponerEstado("No se pudo sincronizar. Comprueba la conexión y la base de datos.");
+        }
+    }
+});
+</script>
 </body>
 </html>
