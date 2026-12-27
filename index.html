@@ -1002,6 +1002,15 @@ body.noche { background: radial-gradient(circle at 50% 0, #3a2a3f, #191320 60%) 
 #infoCuerpo:has(.ruleta-marco) { padding: 0; overflow-x: hidden; }
 /* La sombra va en el marco, que no gira */
 .ruleta-marco { border-radius: 50%; box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+/* Pendientes: el botón de la ruleta a la altura del título */
+.cabecera-balda { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 20px 0 0; padding: 0 10%; }
+.cabecera-balda h2 { margin: 0; }
+.cabecera-balda .boton-ruleta { margin: 0 0 4px auto; }
+.cabecera-balda + .balda { margin-top: 12px; }
+@media (max-width: 600px) {
+    .cabecera-balda { flex-wrap: nowrap; padding: 0 10px; }
+    .cabecera-balda .boton-ruleta { font-size: 15px; padding: 7px 14px; white-space: nowrap; }
+}
 </style>
 </head>
 
@@ -2384,7 +2393,7 @@ function abrirListaLibros() {
         .forEach(anio => {
             const lista = crear("ul");
             grupos[anio].forEach(t => lista.append(crear("li", t)));
-            const encabezado = crear("h4", anio);
+            const encabezado = crear("h4", `${anio} (${grupos[anio].length})`);
             cuerpo.append(encabezado, lista);
             hacerPlegable(encabezado, lista, `lista-${anio}`);
         });
@@ -2625,7 +2634,10 @@ function renderizar() {
             const boton = crear("button", "✨ ¿Qué leo ahora?", "boton-ruleta");
             boton.type = "button";
             boton.onclick = abrirRuleta;
-            estanteria.appendChild(boton);
+            // Título y botón comparten fila
+            const cabecera = crear("div", "", "cabecera-balda");
+            cabecera.append(titulo, boton);
+            estanteria.appendChild(cabecera);
         }
 
         const balda = document.createElement("div");
