@@ -1038,6 +1038,7 @@ body.noche { background: radial-gradient(circle at 50% 0, #3a2a3f, #191320 60%) 
 @keyframes asomar { from { opacity: 0; transform: translateY(14px) scale(0.9); } }
 @keyframes dibujar { from { stroke-dashoffset: 1; } }
 #saludo { cursor: pointer; user-select: none; }
+#avisoVersion { bottom: 96px; }
 </style>
 </head>
 
@@ -1260,6 +1261,12 @@ body.noche { background: radial-gradient(circle at 50% 0, #3a2a3f, #191320 60%) 
         <div id="infoCuerpo"></div>
         <button onclick="cerrarInfo()">❌ Cerrar</button>
     </div>
+</div>
+
+<div class="aviso" id="avisoVersion" role="status" hidden>
+    <span>✨ Hay una versión nueva de tu estantería</span>
+    <button onclick="actualizarVersion()">Actualizar</button>
+    <button onclick="this.parentElement.hidden = true">Ahora no</button>
 </div>
 
 <div class="aviso" id="avisoCopia" hidden>
@@ -2442,6 +2449,42 @@ function abrirRuleta() {
         }, sinMovimiento.matches ? 0 : 4100);
     };
 }
+
+// =====================================================
+// ✨ AVISO DE VERSIÓN NUEVA
+// =====================================================
+
+let versionActual = null;
+
+// Compara la página publicada con la que se está usando; no hay que numerar versiones
+async function leerVersion(modo) {
+    const respuesta = await fetch(location.pathname, { cache: modo });
+    if (!respuesta.ok) throw new Error(respuesta.status);
+    return respuesta.text();
+}
+
+async function buscarVersionNueva() {
+    if (!location.protocol.startsWith("http")) return;
+    try {
+        // La primera lectura sale de la caché: es la versión que se ha abierto
+        versionActual ??= await leerVersion("force-cache");
+        if (await leerVersion("no-store") !== versionActual) {
+            document.getElementById("avisoVersion").hidden = false;
+        }
+    } catch { /* sin conexión: ya se mirará luego */ }
+}
+
+async function actualizarVersion() {
+    try { await leerVersion("reload"); } catch { /* se recarga igualmente */ }
+    location.reload();
+}
+
+// Al abrir, al volver a la app y cada 10 minutos
+window.addEventListener("load", buscarVersionNueva);
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) buscarVersionNueva();
+});
+setInterval(buscarVersionNueva, 10 * 60 * 1000);
 
 // Años plegados (se recuerdan mientras la página esté abierta)
 const plegados = new Set();
