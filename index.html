@@ -1086,6 +1086,122 @@ body.noche { background: radial-gradient(circle at 50% 0, #3a2a3f, #191320 60%) 
     #carrusel .flecha:first-of-type { left: 0; }
     #carrusel .flecha:last-of-type { right: 0; }
 }
+
+/* LIBRO ABIERTO */
+#modal .modal-content {
+    width: min(940px, 96vw); max-width: 96vw; height: min(660px, 92vh); max-height: 92vh; overflow: visible;
+    padding: 0; border: 10px solid #6e4521; border-radius: 14px; background: #fffaf0; transition: none;
+}
+.paginas { flex: 1; min-height: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); }
+#modal .modal-body, .pagina-notas { min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 4px 30px 20px; }
+#modal .modal-body { background: linear-gradient(90deg, #fffaf0 88%, #ecdcc2); }
+.pagina-notas { display: flex; flex-direction: column; background: linear-gradient(90deg, #ecdcc2, #fffaf0 12%); }
+#modal #modalTitulo { position: static; margin: 0; padding: 16px 0 4px; background: none; color: #6e4521; font-family: 'Pacifico', 'Patrick Hand', cursive; font-weight: 400; }
+.pagina-notas label { display: block; margin: 20px 0 8px; text-align: center; font-family: 'Pacifico', 'Patrick Hand', cursive; font-size: 24px; color: #6e4521; }
+/* papel pautado */
+#modal .pagina-notas textarea {
+    flex: 1; min-height: 160px; margin: 0; resize: none; border: none; border-radius: 0; box-shadow: none;
+    padding: 0 6px; font-size: 19px; line-height: 32px;
+    background: repeating-linear-gradient(transparent 0 31px, #e3cba6 31px 32px) local;
+}
+#modal .modal-sidebar { width: 100%; box-sizing: border-box; padding: 12px; background: #f4e6cf; border-top: 2px solid #e3cba6; }
+.tapa {
+    position: absolute; top: -10px; bottom: -10px; right: -10px; left: 50%; z-index: 20; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; padding: 24px;
+    font-family: 'Playfair Display', serif; font-size: 32px; pointer-events: none;
+    border-radius: 4px 14px 14px 4px; transform-origin: left center; box-shadow: inset 14px 0 rgba(0,0,0,0.22);
+}
+.tapa.con-imagen { padding: 0; }
+.tapa img { width: 100%; height: 100%; object-fit: cover; }
+#modal { perspective: 1800px; }
+.noche #modal .modal-content { background: #2b2130; }
+.noche #modal .modal-body { background: linear-gradient(90deg, #2b2130 88%, #1c1521); }
+.noche .pagina-notas { background: linear-gradient(90deg, #1c1521, #2b2130 12%); }
+.noche #modal .pagina-notas textarea { color: #f3e3c7; background: repeating-linear-gradient(transparent 0 31px, #4d3b52 31px 32px) local; }
+.noche #modal #modalTitulo, .noche .pagina-notas label { color: #ffdf9e !important; }
+.noche #modal .modal-sidebar { background: #241b2a; }
+@media (max-width: 760px) {
+    /* En pantallas estrechas las dos páginas van una debajo de otra */
+    .paginas { display: block; overflow-y: auto; }
+    #modal .modal-body, .pagina-notas { overflow: visible; padding: 4px 18px 16px; background: none; }
+    #modal .pagina-notas textarea { flex: none; height: 260px; }
+    .tapa { left: -10px; }
+    #modal .modal-sidebar { padding: 8px; gap: 8px; }
+    #modal .modal-sidebar button { font-size: 17px; padding: 7px 14px; }
+}
+.tapa { background: none; box-shadow: none; padding: 0; overflow: visible; }
+.tapa-cara, .tapa-dorso { position: absolute; inset: 0; box-sizing: border-box; border-radius: 4px 14px 14px 4px; }
+.tapa-cara { display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; padding: 24px; box-shadow: inset 14px 0 rgba(0,0,0,0.22); }
+.tapa-cara.con-imagen { padding: 0; }
+.tapa-dorso { opacity: 0; background: linear-gradient(90deg, #ecdcc2, #fffaf0 14%); border: 10px solid #6e4521; }
+.noche .tapa-dorso { background: linear-gradient(90deg, #1c1521, #2b2130 14%); }
+
+/* FICHA A DOS PÁGINAS Y NOTAS DETRÁS */
+.libro-marco { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; perspective: 1800px; }
+#modal .pagina-ficha { background: linear-gradient(90deg, #ecdcc2, #fffaf0 12%); }
+#modal .pagina-ficha h3, #modal #modalTitulo { font-size: 28px; line-height: 1.4; text-align: center; }
+#modal .pagina-ficha h3 { margin: 0; padding: 16px 0 4px; color: #6e4521; font-family: 'Pacifico', 'Patrick Hand', cursive; font-weight: 400; }
+#modal .modal-body, .pagina-notas { padding-bottom: 56px; }
+.pagina-notas.notas-izq { background: linear-gradient(90deg, #fffaf0 88%, #ecdcc2); }
+.paginas > .pagina-notas, .paginas.izq-notas > .modal-body:not(.pagina-ficha), .paginas.der-notas > .pagina-ficha { display: none; }
+.paginas.izq-notas > .notas-izq, .paginas.der-notas > .notas-der { display: flex; }
+.paginas > :first-child, .paginas > .notas-izq { grid-column: 1; grid-row: 1; }
+.paginas > .pagina-ficha, .paginas > .notas-der { grid-column: 2; grid-row: 1; }
+.doblez {
+    position: absolute; right: 0; bottom: 0; z-index: 8; width: 74px; height: 74px; margin: 0; padding: 30px 6px 0 26px;
+    border: none; border-radius: 0; cursor: pointer; font-family: 'Patrick Hand', cursive; font-size: 17px; color: #6e4521;
+    background: linear-gradient(135deg, transparent 50%, #e3c794 50%, #f7e8c8 72%, #fffaf0); 
+    filter: drop-shadow(-3px -3px 4px rgba(90,56,32,0.25)); transition: width 0.2s, height 0.2s;
+}
+.doblez:hover, .doblez:focus-visible { width: 88px; height: 88px; transform: none; }
+.doblez:active { transform: none; }
+.en-notas .doblez { right: auto; left: 0; padding: 30px 26px 0 6px; background: linear-gradient(225deg, transparent 50%, #e3c794 50%, #f7e8c8 72%, #fffaf0); }
+.hoja-volando { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 7; pointer-events: none; background: #fffaf0; box-shadow: 0 0 22px rgba(90,56,32,0.3); }
+.hoja-volando.desde-der { left: 50%; transform-origin: left center; }
+.hoja-volando.desde-izq { left: 0; transform-origin: right center; }
+.noche #modal .pagina-ficha { background: linear-gradient(90deg, #1c1521, #2b2130 12%); }
+.noche .pagina-notas.notas-izq { background: linear-gradient(90deg, #2b2130 88%, #1c1521); }
+.noche #modal .pagina-ficha h3 { color: #ffdf9e; }
+.noche .hoja-volando { background: #2b2130; }
+.noche .doblez { color: #ffdf9e; background: linear-gradient(135deg, transparent 50%, #4d3b52 50%, #3a2c3f); }
+.noche .en-notas .doblez { background: linear-gradient(225deg, transparent 50%, #4d3b52 50%, #3a2c3f); }
+@media (max-width: 760px) {
+    #modal .pagina-ficha, .pagina-notas.notas-izq { background: none; }
+    #modal .pagina-ficha h3 { display: none; }
+    #modal .modal-body, .pagina-notas { padding-bottom: 8px; }
+    .paginas > :last-child { padding-bottom: 80px; }
+    .paginas > .pagina-ficha { padding-bottom: 80px; }
+}
+
+.hueco-rotulo { visibility: hidden; }
+/* La tapa sobresale un poco para que no asome nada por los bordes */
+#modal .tapa { top: -13px; bottom: -13px; right: -13px; }
+#modal .modal-sidebar > *, #modal .paginas > *, #modal .doblez { transition: opacity 0.3s ease, width 0.2s, height 0.2s; }
+#modal .abriendo .modal-sidebar > *, #modal .abriendo .paginas > :first-child > *, #modal .abriendo .doblez { opacity: 0; transition: none; }
+@media (max-width: 760px) {
+    #modal .tapa { left: -13px; }
+    .hueco-rotulo { display: none !important; }
+    #modal .abriendo .paginas > * > * { opacity: 0; }
+}
+/* El reverso mide justo lo mismo que la página, para no sobresalir al posarse */
+#modal .tapa-dorso { top: 3px; bottom: 3px; right: 3px; }
+
+#modal .modal-content.cerrado { visibility: hidden; }
+#modal .cerrado .tapa { visibility: visible; }
+#modal .tapa { left: calc(50% - 2px); }
+#modal .tapa-cara { border-radius: 0 14px 14px 0; }
+@media (max-width: 760px) { #modal .tapa { left: -13px; } }
+
+/* La esquina conserva su doblez al pasar el ratón (antes la tapaba el marrón de los botones) */
+#modal .doblez, #modal .doblez:hover, #modal .doblez:focus-visible {
+    background: linear-gradient(135deg, transparent 50%, #e3c794 50%, #f7e8c8 72%, #fffaf0); box-shadow: none; color: #6e4521;
+}
+#modal .en-notas .doblez, #modal .en-notas .doblez:hover, #modal .en-notas .doblez:focus-visible {
+    background: linear-gradient(225deg, transparent 50%, #e3c794 50%, #f7e8c8 72%, #fffaf0);
+}
+.noche #modal .doblez, .noche #modal .doblez:hover { background: linear-gradient(135deg, transparent 50%, #4d3b52 50%, #3a2c3f); color: #ffdf9e; }
+.noche #modal .en-notas .doblez, .noche #modal .en-notas .doblez:hover { background: linear-gradient(225deg, transparent 50%, #4d3b52 50%, #3a2c3f); }
+#modal .libro-marco.girando .doblez { opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
 </style>
 </head>
 
@@ -2255,7 +2371,7 @@ function escribirDatos() {
     document.getElementById("carruselEstrellas").replaceChildren(...crearEstrellas(libro.valoracion || 0));
     document.getElementById("carruselDatos").textContent =
         [libro.autor, libro.anio].filter(Boolean).join(" · ");
-    document.getElementById("carruselNotas").textContent = libro.notas || "";
+    document.getElementById("carruselNotas").textContent = [libro.notas, libro.notas2].filter(Boolean).join("\n");
     document.getElementById("carruselContador").textContent =
         `${posicionCarrusel % favoritosCarrusel.length + 1} de ${favoritosCarrusel.length}`;
 }
@@ -2693,6 +2809,234 @@ document.addEventListener("visibilitychange", () => {
 });
 setInterval(buscarVersionNueva, 10 * 60 * 1000);
 
+// =====================================================
+// 📖 EL PANEL DE EDICIÓN ES UN LIBRO ABIERTO
+// =====================================================
+
+(function () {
+    const modal = document.getElementById("modal");
+    const hoja = modal.querySelector(".modal-content");
+    const izquierda = modal.querySelector(".modal-body");
+    const notas = document.getElementById("modalNotas");
+
+    const crearDiv = clase => {
+        const d = document.createElement("div");
+        d.className = clase;
+        return d;
+    };
+    const marco = crearDiv("libro-marco");
+    const paginas = crearDiv("paginas");
+    const ficha = crearDiv("modal-body pagina-ficha");
+    const paginaNotas = crearDiv("pagina-notas notas-izq");
+    const paginaNotas2 = crearDiv("pagina-notas notas-der");
+
+    let rotulo = notas.previousElementSibling;
+    while (rotulo && rotulo.tagName !== "LABEL") rotulo = rotulo.previousElementSibling;
+    paginaNotas.append(...[rotulo, notas].filter(Boolean));
+
+    const notas2 = document.createElement("textarea");
+    notas2.id = "modalNotas2";
+    notas2.setAttribute("aria-label", "Segunda página de notas");
+    const rotulo2 = document.createElement("label");
+    rotulo2.className = "hueco-rotulo";    // invisible, para alinear las líneas de las dos páginas
+    rotulo2.setAttribute("aria-hidden", "true");
+    rotulo2.textContent = "\u00a0";
+    paginaNotas2.append(rotulo2, notas2);
+
+    // Desde "Favorito" en adelante, los campos van a la página derecha
+    const titulillo = document.createElement("h3");
+    titulillo.textContent = "Detalles";
+    ficha.append(titulillo);
+    let campo = izquierda.querySelector(".switch-favorito");
+    while (campo && campo.parentElement !== izquierda) campo = campo.parentElement;
+    while (campo) {
+        const siguiente = campo.nextElementSibling;
+        ficha.append(campo);
+        campo = siguiente;
+    }
+
+    // Esquina doblada para pasar de página
+    const doblez = document.createElement("button");
+    doblez.type = "button";
+    doblez.className = "doblez";
+
+    izquierda.before(marco);
+    paginas.append(izquierda, ficha, paginaNotas, paginaNotas2);
+    marco.append(paginas, doblez);
+
+    let pasando = [];
+
+    function mostrarPagina(lado, enNotas) {
+        paginas.classList.toggle(`${lado}-notas`, enNotas);
+    }
+
+    function rotularDoblez(enNotas) {
+        marco.classList.toggle("en-notas", enNotas);
+        doblez.textContent = enNotas ? "Ficha" : "Notas";
+        doblez.setAttribute("aria-label", enNotas ? "Volver a la ficha" : "Pasar a las notas");
+    }
+
+    function reiniciarPaginas() {
+        pasando.forEach(a => a.cancel());
+        pasando = [];
+        marco.querySelector(".hoja-volando")?.remove();
+        marco.classList.remove("girando");
+        mostrarPagina("izq", false);
+        mostrarPagina("der", false);
+        rotularDoblez(false);
+        ficha.scrollTop = paginaNotas.scrollTop = 0;
+    }
+
+    doblez.onclick = () => {
+        if (marco.querySelector(".hoja-volando")) return;
+        const aNotas = !marco.classList.contains("en-notas");
+        const terminar = () => {
+            rotularDoblez(aNotas);
+            mostrarPagina("izq", aNotas);
+            mostrarPagina("der", aNotas);
+            paginas.scrollTop = 0;
+        };
+        if (sinMovimiento.matches) return terminar();
+
+        if (window.innerWidth <= 760) {
+            terminar();
+            pasando = [paginas.animate([{ opacity: 0, transform: `translateX(${aNotas ? 40 : -40}px)` },
+                { opacity: 1, transform: "none" }], { duration: 350, easing: "ease-out" })];
+            return;
+        }
+
+        // La página que queda debajo cambia ya; la de enfrente, cuando la hoja llega
+        mostrarPagina(aNotas ? "der" : "izq", aNotas);
+        const volando = crearDiv(`hoja-volando ${aNotas ? "desde-der" : "desde-izq"}`);
+        marco.append(volando);
+        marco.classList.add("girando");    // la esquina se esconde mientras pasa la hoja
+        const giro = aNotas ? -180 : 180;
+        const vuelta = volando.animate(
+            [{ transform: "rotateY(0deg)" }, { transform: `rotateY(${giro}deg)` }],
+            { duration: 750, easing: "cubic-bezier(.45,0,.35,1)", fill: "forwards" });
+        pasando = [vuelta];
+        vuelta.onfinish = () => {
+            terminar();
+            const fundido = volando.animate(
+                [{ opacity: 1, transform: `rotateY(${giro}deg)` }, { opacity: 0, transform: `rotateY(${giro}deg)` }],
+                { duration: 200, fill: "forwards" });
+            pasando.push(fundido);
+            fundido.onfinish = () => {
+                volando.remove();
+                marco.classList.remove("girando");    // aparece ya en su nuevo lado
+            };
+        };
+    };
+
+    // Se recuerda desde dónde se ha abierto, para que el libro salga de ahí
+    let origen = null;
+    document.addEventListener("click", e => {
+        const desde = e.target.closest(".libro, #btnAgregar");
+        if (desde) origen = desde.getBoundingClientRect();
+    }, true);
+
+    let animaciones = [];
+
+    function abrirComoLibro() {
+        animaciones.forEach(a => a.cancel());
+        animaciones = [];
+        hoja.querySelector(".tapa")?.remove();
+        hoja.classList.remove("abriendo", "cerrado");
+        reiniciarPaginas();
+        izquierda.scrollTop = paginas.scrollTop = 0;
+        const desde = origen;
+        origen = null;
+        if (sinMovimiento.matches) return;
+
+        const enDosPaginas = window.innerWidth > 760;
+        const tapa = document.createElement("div");
+        tapa.className = "tapa";
+        const cara = document.createElement("div");
+        cara.className = "tapa-cara";
+        const dorso = document.createElement("div");
+        dorso.className = "tapa-dorso";
+        pintarPortada(cara, {
+            titulo: document.getElementById("modalTituloInput").value || "Nuevo libro",
+            color: ColorManager.get(),
+            caratula: borrador?.caratula
+        });
+        tapa.append(cara, dorso);
+        hoja.append(tapa);
+        hoja.classList.add("abriendo", "cerrado");
+
+        // 1) el libro cerrado sale de la balda hasta el centro
+        const ancho = hoja.offsetWidth, alto = hoja.offsetHeight;
+        const centrado = enDosPaginas ? "translateX(-25%)" : "none";
+        const cerrado = enDosPaginas ? "inset(-20px -20px -20px 50%)" : "inset(-20px)";
+        let salida = "translateY(60px) scale(0.6)";
+        if (desde) {
+            const escala = desde.height / alto;
+            const centroTapa = enDosPaginas ? ancho / 4 * escala : 0;
+            salida = `translate(${desde.left + desde.width / 2 - innerWidth / 2 - centroTapa}px, ` +
+                `${desde.top + desde.height / 2 - innerHeight / 2}px) scale(${escala})`;
+        }
+        const vuelo = 450, apertura = 800;
+
+        // 2) la tapa gira y la página izquierda solo se descubre por donde ella ya la cubre
+        const giro = enDosPaginas ? 180 : 105;
+        const pasos = Array.from({ length: 25 }, (_, i) => {
+            const t = i / 24;
+            const avance = (1 - Math.cos(Math.PI * t)) / 2;      // arranca y frena suave
+            const angulo = giro * avance;
+            const coseno = Math.cos(angulo * Math.PI / 180);
+            const izquierdaOculta = angulo <= 90 ? 50 : 50 + 50 * coseno;
+            return { t, angulo, avance, izquierdaOculta };
+        });
+
+        const salidaLibro = hoja.animate(
+            [{ transform: salida, clipPath: cerrado }, { transform: centrado, clipPath: cerrado }],
+            { duration: vuelo, easing: "cubic-bezier(.3,0,.2,1)" });
+        const abrirHoja = hoja.animate(
+            pasos.map(({ t, avance, izquierdaOculta }) => ({
+                offset: t,
+                transform: enDosPaginas ? `translateX(${-25 * (1 - avance)}%)` : "none",
+                clipPath: enDosPaginas ? `inset(-20px -20px -20px ${izquierdaOculta}%)` : "inset(-20px)"
+            })),
+            { duration: apertura, delay: vuelo, fill: "forwards" });
+        const girarTapa = tapa.animate(
+            pasos.map(({ t, angulo }) => ({
+                offset: t,
+                transform: `rotateY(${-angulo}deg)`,
+                opacity: enDosPaginas ? 1 : 1 - Math.max(0, t - 0.6) / 0.4
+            })),
+            { duration: apertura, delay: vuelo, fill: "both" });
+        salidaLibro.onfinish = () => hoja.classList.remove("cerrado");
+        // Pasada la vertical se ve el reverso: una hoja en blanco
+        const verDorso = dorso.animate(
+            [{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1, offset: 0.5 }, { opacity: 1, offset: 1 }],
+            { duration: apertura, delay: vuelo, fill: "both" });
+        // La portada desaparece a la vez, para que no asome por detrás del reverso
+        const ocultarCara = cara.animate(
+            [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.5 }, { opacity: 0, offset: 1 }],
+            { duration: apertura, delay: vuelo, fill: "both" });
+        animaciones = [salidaLibro, abrirHoja, girarTapa, verDorso, ocultarCara];
+
+        girarTapa.onfinish = () => {
+            // 3) la hoja en blanco se desvanece y aparecen los campos
+            const fundido = tapa.animate([{ opacity: enDosPaginas ? 1 : 0, transform: `rotateY(${-giro}deg)` },
+                { opacity: 0, transform: `rotateY(${-giro}deg)` }], { duration: 250, fill: "forwards" });
+            animaciones.push(fundido);
+            fundido.onfinish = () => {
+                tapa.remove();
+                abrirHoja.cancel();
+                hoja.classList.remove("abriendo");
+            };
+        };
+    }
+
+    let estabaAbierto = false;
+    new MutationObserver(() => {
+        const abierto = modal.classList.contains("activo");
+        if (abierto && !estabaAbierto) abrirComoLibro();
+        estabaAbierto = abierto;
+    }).observe(modal, { attributes: true, attributeFilter: ["class"] });
+})();
+
 // Años plegados (se recuerdan mientras la página esté abierta)
 const plegados = new Set();
 
@@ -2951,7 +3295,7 @@ function renderizar() {
             !libro.titulo.toLowerCase().includes(filtro) &&
             !libro.autor.toLowerCase().includes(filtro) &&
             !(libro.anio || "").toString().includes(filtro) &&
-            !(libro.notas || "").toLowerCase().includes(filtro) &&
+            !`${libro.notas || ""} ${libro.notas2 || ""}`.toLowerCase().includes(filtro) &&
             !(libro.etiquetas || []).join(" ").toLowerCase().includes(filtro)
         ) return;
 
@@ -3194,6 +3538,7 @@ function agregarLibro() {
     document.getElementById("modalAnio").value = "";
     document.getElementById("favorito").checked = false;
     document.getElementById("modalNotas").value = "";
+    document.getElementById("modalNotas2").value = "";
     document.getElementById("modalEstado").value = "Leído";
     ponerEtiquetas([]);
 
@@ -3455,6 +3800,7 @@ function abrirModal(index) {
     document.getElementById("favorito").checked = libro.favorito;
 
     document.getElementById("modalNotas").value = libro.notas || "";
+    document.getElementById("modalNotas2").value = libro.notas2 || "";
     document.getElementById("modalEstado").value = libro.estado || "Leído";
     ponerEtiquetas(libro.etiquetas);
 
@@ -3501,6 +3847,7 @@ function guardarCambios() {
             ancho: Math.floor(Math.random() * 20) + 30,
             valoracion: borrador.valoracion,
             notas: document.getElementById("modalNotas").value,
+            notas2: document.getElementById("modalNotas2").value,
             estado: document.getElementById("modalEstado").value,
             etiquetas: [...borrador.etiquetas],
             caratula: borrador.caratula,
@@ -3527,6 +3874,7 @@ function guardarCambios() {
         libro.favorito = document.getElementById("favorito").checked;
         libro.color = ColorManager.get();
         libro.notas = document.getElementById("modalNotas").value;
+        libro.notas2 = document.getElementById("modalNotas2").value;
 
         libro.valoracion = borrador.valoracion;
         libro.estado = document.getElementById("modalEstado").value;
