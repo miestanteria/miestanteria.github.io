@@ -10,6 +10,7 @@
 <title>Estantería de Libros</title>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
 
 <style>
 body {
@@ -1017,12 +1018,40 @@ body.noche { background: radial-gradient(circle at 50% 0, #3a2a3f, #191320 60%) 
 .boton-ruleta .signo { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #6e4521; color: #ffe9a8; font-weight: bold; transition: transform 0.3s; }
 .cabecera-balda .boton-ruleta:hover { color: #3e2a1c; background: linear-gradient(to bottom, #fffaf0, #ffe39a); box-shadow: 0 4px 0 #c9a13b, 0 0 18px rgba(255,215,90,0.75); }
 .boton-ruleta:hover .signo { transform: rotate(-15deg) scale(1.15); }
+
+/* TÍTULO */
+.cabecera { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; column-gap: 14px; padding: 18px 10px 0; }
+.logo { width: clamp(58px, 15vw, 92px); height: auto; cursor: pointer; animation: flotar 4s ease-in-out infinite; transition: scale 0.3s cubic-bezier(.34,1.8,.64,1); }
+.logo:hover { scale: 1.12; rotate: -6deg; }
+.rotulo { animation: asomar 0.7s cubic-bezier(.34,1.56,.64,1) both; }
+.cabecera h1 {
+    margin: 0; white-space: nowrap; font-family: 'Pacifico', 'Patrick Hand', cursive; font-weight: 400;
+    font-size: clamp(32px, 9vw, 58px); letter-spacing: 0; line-height: 1.35; color: #6e4521;
+    text-shadow: 2px 2px 0 #fffaf3, 4px 4px 0 #f2c95c;
+}
+.trazo { display: block; width: 100%; height: 16px; margin-top: -4px; overflow: visible; }
+.trazo path { fill: none; stroke: #f2c95c; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1; animation: dibujar 1s 0.4s ease-out both; }
+#saludo { grid-column: 1 / -1; margin: 8px 0 0; text-align: center; font-size: 19px; color: #8b5a2b; }
+.noche .cabecera h1 { color: #ffdf9e; text-shadow: 3px 3px 0 #6e4521, 0 0 22px rgba(255,190,90,0.6); }
+.noche #saludo { color: #e8cfa6; }
+@keyframes flotar { 50% { transform: translateY(-6px) rotate(3deg); } }
+@keyframes asomar { from { opacity: 0; transform: translateY(14px) scale(0.9); } }
+@keyframes dibujar { from { stroke-dashoffset: 1; } }
 </style>
 </head>
 
 <body>
 
-<h1>📖 Mi Estantería ☕</h1>
+<header class="cabecera">
+    <img class="logo" src="icono-192.png" alt="" onerror="this.remove()">
+    <div class="rotulo">
+        <h1>Mi Estantería</h1>
+        <svg class="trazo" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true">
+            <path pathLength="1" d="M6 13 C 70 3, 120 19, 180 10 S 270 6, 294 9"/>
+        </svg>
+    </div>
+    <p id="saludo"></p>
+</header>
 
 <div class="formulario">
     <button id="btnAgregar"><span class="mas">＋</span> Añadir libro</button>
@@ -1739,7 +1768,20 @@ function actualizarNumero(id, valor) {
     }
 }
 
+// Saludo según la hora y lo leído este año
+function actualizarSaludo() {
+    const ahora = new Date();
+    const hora = ahora.getHours();
+    const saludo = hora >= 6 && hora < 13 ? "Buenos días" : hora >= 13 && hora < 21 ? "Buenas tardes" : "Buenas noches";
+    const n = libros.filter(l => l.estado === "Leído" && String(l.anio) === String(ahora.getFullYear())).length;
+    const resumen = n === 0 ? "¿qué leemos hoy?"
+        : n === 1 ? "ya llevas 1 libro este año"
+        : `ya llevas ${n} libros este año`;
+    document.getElementById("saludo").textContent = `${saludo}, ${resumen}`;
+}
+
 function actualizarEstadisticas() {
+    actualizarSaludo();
     const leidos = libros.filter(libro => libro.estado !== "Pendiente");
     const total = leidos.length;
 
@@ -2198,6 +2240,7 @@ function posponerCopia() {
 
 // Espera a que los libros estén cargados
 window.addEventListener("load", revisarCopia);
+document.querySelector(".logo")?.addEventListener("click", e => lluviaDeCorazones(e.target));
 
 // =====================================================
 // 🔍 AUTOCOMPLETAR CON GOOGLE BOOKS
