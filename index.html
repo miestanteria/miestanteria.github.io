@@ -1011,6 +1011,12 @@ body.noche { background: radial-gradient(circle at 50% 0, #3a2a3f, #191320 60%) 
     .cabecera-balda { flex-wrap: nowrap; padding: 0 10px; }
     .cabecera-balda .boton-ruleta { font-size: 15px; padding: 7px 14px; white-space: nowrap; }
 }
+/* Botón de la ruleta: junto al título y con un hover que resalta */
+.cabecera-balda { justify-content: flex-start; gap: 16px; }
+.cabecera-balda .boton-ruleta { display: flex; align-items: center; gap: 8px; margin: 0; padding-left: 8px; }
+.boton-ruleta .signo { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #6e4521; color: #ffe9a8; font-weight: bold; transition: transform 0.3s; }
+.cabecera-balda .boton-ruleta:hover { color: #3e2a1c; background: linear-gradient(to bottom, #fffaf0, #ffe39a); box-shadow: 0 4px 0 #c9a13b, 0 0 18px rgba(255,215,90,0.75); }
+.boton-ruleta:hover .signo { transform: rotate(-15deg) scale(1.15); }
 </style>
 </head>
 
@@ -2631,7 +2637,10 @@ function renderizar() {
         estanteria.appendChild(titulo);
 
         if (anio === "Pendientes") {
-            const boton = crear("button", "✨ ¿Qué leo ahora?", "boton-ruleta");
+            const boton = crear("button", "¿Qué leo ahora?", "boton-ruleta");
+            const signo = crear("span", "?", "signo");
+            signo.setAttribute("aria-hidden", "true");
+            boton.prepend(signo);
             boton.type = "button";
             boton.onclick = abrirRuleta;
             // Título y botón comparten fila
