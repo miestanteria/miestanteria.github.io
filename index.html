@@ -1700,9 +1700,9 @@ function baldaDe(libro) {
     return libro.estado === "Pendiente" ? "Pendientes" : libro.anio || "Sin año";
 }
 
-// Pendientes arriba, luego los años del más nuevo al más antiguo y "Sin año" al final
+// Pendientes arriba, después "Sin año" y luego los años del más nuevo al más antiguo
 function ordenarBaldas(a, b) {
-    const peso = x => x === "Pendientes" ? 0 : x === "Sin año" ? 2 : 1;
+    const peso = x => x === "Pendientes" ? 0 : x === "Sin año" ? 1 : 2;
     return peso(a) - peso(b) || b - a;
 }
 
