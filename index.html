@@ -1039,6 +1039,53 @@ body.noche { background: radial-gradient(circle at 50% 0, #3a2a3f, #191320 60%) 
 @keyframes dibujar { from { stroke-dashoffset: 1; } }
 #saludo { cursor: pointer; user-select: none; }
 #avisoVersion { bottom: 96px; }
+
+/* Carrusel más fluido y adaptable */
+#carrusel .carrusel-fila { touch-action: pan-y; user-select: none; cursor: grab; }
+#carrusel .carrusel-fila:active { cursor: grabbing; }
+#carruselPortada { width: clamp(120px, min(38vw, 24vh), 180px); height: auto; aspect-ratio: 2 / 3; }
+.lateral { transition: opacity 0.3s ease, scale 0.3s ease; }
+.lateral:hover { scale: 1.06; }
+#carrusel .modal-content { overflow-x: hidden; }
+#carruselPuntos span { transition: width 0.35s ease, background-color 0.35s ease; }
+#carrusel .flecha { touch-action: manipulation; }
+
+/* Carrusel con tarjetas que se deslizan */
+#carruselPista { position: relative; flex: 1; min-width: 0; height: calc(clamp(120px, min(38vw, 24vh), 180px) * 1.5 + 36px); perspective: 900px; }
+.carta {
+    position: absolute; top: 14px; left: 50%; box-sizing: border-box; overflow: hidden; padding: 14px; cursor: pointer;
+    width: clamp(120px, min(38vw, 24vh), 180px); aspect-ratio: 2 / 3; margin-left: calc(clamp(120px, min(38vw, 24vh), 180px) / -2);
+    display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 3px;
+    font-family: 'Playfair Display', serif; font-size: 20px;
+    box-shadow: inset -8px 0 rgba(0,0,0,0.2), 0 14px 18px rgba(0,0,0,0.45);
+    transition: transform var(--duracion, 800ms) cubic-bezier(.33,0,.2,1), opacity var(--duracion, 800ms) ease, box-shadow var(--duracion, 800ms) ease;
+}
+.carta.central { box-shadow: inset -8px 0 rgba(0,0,0,0.2), 0 0 32px rgba(255,215,0,0.6), 0 18px 20px rgba(0,0,0,0.5); }
+.carta.con-imagen { padding: 0; }
+.carta img { width: 100%; height: 100%; object-fit: cover; }
+.sin-transicion .carta { transition: none; }
+#carruselTitulo, #carruselEstrellas, #carruselDatos, #carruselNotas { transition: opacity 0.2s ease, translate 0.3s ease; }
+.cambiando #carruselTitulo, .cambiando #carruselEstrellas, .cambiando #carruselDatos, .cambiando #carruselNotas { opacity: 0; translate: 0 8px; }
+#carruselPuntos span { transition: width 0.5s cubic-bezier(.33,0,.2,1), background-color 0.5s ease; }
+.noche .carta { filter: brightness(0.9); }
+@media (max-width: 560px) { #carrusel .flecha { width: 34px; height: 34px; } #carrusel .carrusel-fila { gap: 4px; } }
+.carta.saliendo { pointer-events: none; transition: none; }
+#carrusel .flecha { position: relative; z-index: 30; }
+/* Tamaño de las tarjetas según el hueco, para que quepan las tres sin solaparse */
+#carrusel { --carta: clamp(90px, min(38vw, 24vh), 180px); }
+#carruselPista { height: calc(var(--carta) * 1.5 + 36px); }
+.carta { width: var(--carta); margin-left: calc(var(--carta) / -2);
+    transition: transform var(--duracion, 800ms) cubic-bezier(.33,0,.2,1), opacity var(--duracion, 800ms) ease,
+        box-shadow var(--duracion, 800ms) ease, z-index var(--duracion, 800ms) linear; }
+.sin-transicion .carta, .carta.saliendo { transition: none; }
+@media (max-width: 660px) {
+    #carrusel { --carta: clamp(80px, min((94vw - 40px) / 2.65, 24vh), 180px); }
+    #carrusel .carrusel-fila { position: relative; }
+    /* Las flechas flotan en los bordes y dejan todo el ancho a los libros */
+    #carrusel .flecha { position: absolute; top: 50%; margin-top: -17px; }
+    #carrusel .flecha:first-of-type { left: 0; }
+    #carrusel .flecha:last-of-type { right: 0; }
+}
 </style>
 </head>
 
@@ -1238,9 +1285,7 @@ body.noche { background: radial-gradient(circle at 50% 0, #3a2a3f, #191320 60%) 
         <h3>✨ Mis favoritos ✨</h3>
         <div class="carrusel-fila">
             <button class="flecha" onclick="moverCarrusel(-1)" aria-label="Anterior">❮</button>
-            <div class="lateral" id="carruselAnterior" onclick="moverCarrusel(-1)"></div>
-            <div id="carruselPortada"></div>
-            <div class="lateral" id="carruselSiguiente" onclick="moverCarrusel(1)"></div>
+            <div id="carruselPista"></div>
             <button class="flecha" onclick="moverCarrusel(1)" aria-label="Siguiente">❯</button>
         </div>
         <div class="peana"></div>
@@ -2079,7 +2124,7 @@ function abrirCarrusel() {
         return;
     }
     posicionCarrusel = 0;
-    mostrarFavorito();
+    montarCarrusel();
     document.getElementById("carrusel").classList.add("activo");
 }
 
@@ -2104,48 +2149,210 @@ function pintarPortada(portada, libro) {
     }
 }
 
-function mostrarFavorito() {
-    const total = favoritosCarrusel.length;
-    const libro = favoritosCarrusel[posicionCarrusel];
-    const vecino = paso => favoritosCarrusel[(posicionCarrusel + paso + total) % total];
+let esperaTexto = null;
+let posicionesPrevias = [];
+let cartasCarrusel = [];    // lo que se pinta: con 2 favoritos, cada uno sale dos veces
 
-    pintarPortada(document.getElementById("carruselPortada"), libro);
+// Una tarjeta por favorito: al pasar, cada una viaja hasta su nuevo sitio
+function montarCarrusel() {
+    clearTimeout(pasoEnMarcha);
+    pasoEnMarcha = null;
+    pasoPendiente = 0;
+    const pista = document.getElementById("carruselPista");
+    pista.classList.add("sin-transicion");
+    posicionesPrevias = [];
 
-    for (const [id, paso] of [["carruselAnterior", -1], ["carruselSiguiente", 1]]) {
-        const lateral = document.getElementById(id);
-        lateral.style.visibility = total > 1 ? "visible" : "hidden";
-        pintarPortada(lateral, vecino(paso));
-    }
+    // Con solo dos, repetirlos permite ver el otro a la izquierda y a la derecha
+    cartasCarrusel = favoritosCarrusel.length === 2
+        ? [...favoritosCarrusel, ...favoritosCarrusel]
+        : favoritosCarrusel;
 
+    pista.replaceChildren(...cartasCarrusel.map((libro, i) => {
+        const carta = document.createElement("div");
+        carta.className = "carta";
+        pintarPortada(carta, libro);
+        carta.onclick = () => moverCarrusel(distancia(i));
+        return carta;
+    }));
+
+    const puntos = document.getElementById("carruselPuntos");
+    puntos.replaceChildren(...(favoritosCarrusel.length <= 15 ? favoritosCarrusel : []).map((_, i) => {
+        const punto = document.createElement("span");
+        punto.onclick = () => {
+            if (i !== posicionCarrusel % favoritosCarrusel.length) moverCarrusel(distancia(i));
+        };
+        return punto;
+    }));
+
+    colocarCartas();
+    escribirDatos();
+    pista.offsetWidth; // fija la posición inicial antes de activar las transiciones
+    pista.classList.remove("sin-transicion");
+}
+
+// Cuántos pasos hay desde el libro central, por el camino más corto
+function distancia(i) {
+    const total = cartasCarrusel.length;
+    let d = (i - posicionCarrusel + total) % total;
+    if (d > total / 2) d -= total;
+    return d;
+}
+
+const DURACION_NORMAL = 800;
+const DURACION_RAPIDA = 420;
+let duracionCarta = DURACION_NORMAL;
+let pasoEnMarcha = null;    // temporizador del paso que se está animando
+let pasoPendiente = 0;      // como mucho se guarda uno, para que no se acumulen
+
+// Copia de la tarjeta que se va desvaneciendo donde estaba
+function despedirCarta(carta, lado) {
+    const copia = carta.cloneNode(true);
+    copia.className = carta.className.replace("carta", "carta saliendo");
+    carta.parentElement.append(copia);
+    copia.animate(
+        [{ opacity: carta.style.opacity, transform: carta.style.transform },
+         { opacity: 0, transform: `translateX(${lado * 140}%) scale(0.45) rotateY(${lado * -40}deg)` }],
+        { duration: duracionCarta, easing: "cubic-bezier(.33,0,.2,1)", fill: "forwards" }
+    ).onfinish = () => copia.remove();
+}
+
+function colocarCartas(arrastre = 0) {
+    document.querySelectorAll("#carruselPista > .carta:not(.saliendo)").forEach((carta, i) => {
+        const d = distancia(i);
+        const lejos = Math.abs(d);
+        const signo = Math.sign(d);
+        const x = signo * [0, 98, 150, 180][Math.min(lejos, 3)] + arrastre;
+        const escala = [1, 0.66, 0.5, 0.4][Math.min(lejos, 3)];
+        const opacidad = [1, 0.55, 0, 0][Math.min(lejos, 3)];
+
+        // Si salta de un lado al otro: la copia se va despacio y el libro entra por el otro lado
+        const antes = posicionesPrevias[i];
+        const salta = antes !== undefined && Math.abs(d - antes) > 1 && signo !== Math.sign(antes);
+        if (salta && !sinMovimiento.matches) {
+            despedirCarta(carta, Math.sign(antes));
+            carta.style.transition = "none";
+            carta.style.transform = `translateX(${signo * 140}%) scale(0.45) rotateY(${signo * -40}deg)`;
+            carta.style.opacity = 0;
+            carta.offsetWidth;
+            carta.style.transition = "";
+        }
+        posicionesPrevias[i] = d;
+
+        carta.style.transform = `translateX(${x}%) scale(${escala}) rotateY(${signo * -28}deg)`;
+        carta.style.opacity = opacidad;
+        carta.style.zIndex = 10 - lejos;
+        carta.style.pointerEvents = lejos > 1 ? "none" : "auto";
+        carta.classList.toggle("central", d === 0);
+    });
+
+    [...document.getElementById("carruselPuntos").children].forEach((punto, i) =>
+        punto.classList.toggle("activo", i === posicionCarrusel % favoritosCarrusel.length));
+}
+
+function escribirDatos() {
+    const libro = cartasCarrusel[posicionCarrusel];
     document.getElementById("carruselTitulo").textContent = libro.titulo;
     document.getElementById("carruselEstrellas").replaceChildren(...crearEstrellas(libro.valoracion || 0));
     document.getElementById("carruselDatos").textContent =
         [libro.autor, libro.anio].filter(Boolean).join(" · ");
     document.getElementById("carruselNotas").textContent = libro.notas || "";
-    document.getElementById("carruselContador").textContent = `${posicionCarrusel + 1} de ${total}`;
+    document.getElementById("carruselContador").textContent =
+        `${posicionCarrusel % favoritosCarrusel.length + 1} de ${favoritosCarrusel.length}`;
+}
 
-    // Puntos para saltar a un libro (con muchos favoritos basta el contador)
-    const puntos = document.getElementById("carruselPuntos");
-    puntos.replaceChildren();
-    if (total <= 15) {
-        favoritosCarrusel.forEach((_, i) => {
-            const punto = document.createElement("span");
-            if (i === posicionCarrusel) punto.className = "activo";
-            punto.onclick = () => moverCarrusel(i - posicionCarrusel);
-            puntos.append(punto);
-        });
+// Animación suave, sin rebote; cancela la anterior para que no se acumulen
+function suave(id, pasos, duracion = 450) {
+    const el = typeof id === "string" ? document.getElementById(id) : id;
+    el.getAnimations().forEach(a => a.cancel());
+    if (!sinMovimiento.matches) {
+        el.animate(pasos, { duration: duracion, easing: "cubic-bezier(.22,.8,.24,1)" });
     }
 }
 
-function moverCarrusel(paso) {
+function moverCarrusel(paso, rapido = false) {
     const total = favoritosCarrusel.length;
-    posicionCarrusel = (posicionCarrusel + paso + total) % total;
-    mostrarFavorito();
-    animar(document.getElementById("carruselPortada"), [
-        { opacity: 0, transform: `translateX(${Math.sign(paso) * 90}px) rotateY(${Math.sign(paso) * 35}deg) scale(0.85)` },
-        { opacity: 1, transform: "none" }
-    ]);
+    if (total < 2 || !paso) return;
+
+    // Hasta que las portadas no llegan a su sitio no empieza el siguiente paso
+    if (pasoEnMarcha) {
+        pasoPendiente = paso;
+        return;
+    }
+    duracionCarta = rapido ? DURACION_RAPIDA : DURACION_NORMAL;
+    document.getElementById("carruselPista").style.setProperty("--duracion", duracionCarta + "ms");
+    pasoEnMarcha = setTimeout(() => {
+        pasoEnMarcha = null;
+        const siguiente = pasoPendiente;
+        pasoPendiente = 0;
+        moverCarrusel(siguiente, true);
+    }, sinMovimiento.matches ? 0 : duracionCarta * 0.8);
+
+    const tarjetas = cartasCarrusel.length;
+    posicionCarrusel = (posicionCarrusel + paso + tarjetas) % tarjetas;
+    colocarCartas();
+
+    // El texto se desvanece, cambia y vuelve a aparecer
+    const ventana = document.querySelector("#carrusel .modal-content");
+    ventana.classList.add("cambiando");
+    clearTimeout(esperaTexto);
+    esperaTexto = setTimeout(() => {
+        ventana.getAnimations().forEach(a => a.cancel());
+        const altoAntes = ventana.offsetHeight;
+        escribirDatos();
+        const altoDespues = ventana.offsetHeight;
+        if (altoAntes !== altoDespues) {
+            suave(ventana, { height: [altoAntes + "px", altoDespues + "px"] }, 500);
+        }
+        ventana.classList.remove("cambiando");
+    }, sinMovimiento.matches ? 0 : 200);
 }
+
+// Deslizar con el dedo (o arrastrando) para pasar de libro
+(function () {
+    const fila = document.querySelector("#carrusel .carrusel-fila");
+    const pista = document.getElementById("carruselPista");
+    let inicio = null;
+    let arrastrado = false;
+
+    fila.addEventListener("pointerdown", e => {
+        if (e.target.closest("button")) return;
+        inicio = e.clientX;
+        arrastrado = false;
+    });
+    fila.addEventListener("pointermove", e => {
+        if (inicio === null) return;
+        const x = e.clientX - inicio;
+        if (Math.abs(x) > 8 && !arrastrado) {
+            arrastrado = true;
+            fila.setPointerCapture(e.pointerId);
+            pista.classList.add("sin-transicion");
+        }
+        // Las portadas acompañan al dedo
+        if (arrastrado) colocarCartas(Math.max(-98, Math.min(98, x / 2)));
+    });
+    const soltar = e => {
+        if (inicio === null) return;
+        const x = e.clientX - inicio;
+        inicio = null;
+        if (!arrastrado) return;
+
+        pista.classList.remove("sin-transicion");
+        if (e.type === "pointerup" && Math.abs(x) > 50 && favoritosCarrusel.length > 1) {
+            detenerPresentacion();
+            moverCarrusel(x < 0 ? 1 : -1);
+        } else {
+            colocarCartas();
+        }
+    };
+    fila.addEventListener("pointerup", soltar);
+    fila.addEventListener("pointercancel", soltar);
+    // Un arrastre no cuenta como clic en las portadas de los lados
+    fila.addEventListener("click", e => {
+        if (arrastrado) e.stopPropagation();
+        arrastrado = false;
+    }, true);
+    fila.addEventListener("dragstart", e => e.preventDefault());
+})();
 
 function detenerPresentacion() {
     clearInterval(temporizador);
@@ -3470,7 +3677,7 @@ document.getElementById("soloFavoritos").addEventListener("change", renderizar);
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
     from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, collection, doc, writeBatch, onSnapshot, getDocsFromServer, getDocFromServer }
+import { getFirestore, collection, doc, writeBatch, onSnapshot }
     from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 // Estos datos son públicos: quien protege tus libros son las reglas de Firestore
@@ -3571,7 +3778,7 @@ async function subir({ borrar = true } = {}) {
             cuenta++;
             peso += tam;
         }
-        tanda.set(refMeta(), meta);
+        if (metaCambia) tanda.set(refMeta(), meta);
         envios.push(tanda.commit());
         await Promise.all(envios);
         if (!temporizador) localStorage.removeItem("sinSubir");
@@ -3613,10 +3820,31 @@ function aplicar(remotos, meta) {
 const ocupado = () => document.querySelector(".modal.activo, .libro.dragging");
 
 function escuchar() {
-    let remotos = null, meta = null, espera = null;
-    const actualizar = () => {
+    let remotos = null, meta, espera = null;   // meta sin definir: aún no ha llegado
+    let cargando = false, llegoAlgo = false;
+
+    const actualizar = async () => {
         clearTimeout(espera);
-        if (!remotos || !meta) return;
+        if (!remotos || meta === undefined) return;
+
+        if (!listo) {
+            if (cargando) {
+                llegoAlgo = true;
+                return;
+            }
+            cargando = true;
+            llegoAlgo = false;
+            try {
+                await primeraCarga(remotos, meta);
+            } catch (err) {
+                console.error(err);
+                ponerEstado("No se pudo sincronizar. Comprueba la conexión y la base de datos.");
+            }
+            cargando = false;
+            if (llegoAlgo && listo) actualizar();
+            return;
+        }
+        if (!meta) return;
         // Con un panel abierto o cambios sin enviar, se espera un momento
         if (ocupado() || temporizador) {
             espera = setTimeout(actualizar, 700);
@@ -3642,19 +3870,16 @@ function escuchar() {
             actualizar();
         }, fallo),
         onSnapshot(refMeta(), opciones, s => {
-            if (!confirmado(s) || !s.exists()) return;
-            meta = s.data();
+            if (!confirmado(s)) return;
+            meta = s.exists() ? s.data() : null;
             actualizar();
         }, fallo),
         () => clearTimeout(espera)
     ];
 }
 
-async function primeraCarga() {
-    ponerEstado("Sincronizando…");
-    const [docs, metaDoc] = await Promise.all([getDocsFromServer(coleccion()), getDocFromServer(refMeta())]);
-    nube = new Map(docs.docs.map(d => [d.id, d.data()]));
-    const meta = metaDoc.exists() ? metaDoc.data() : null;
+async function primeraCarga(remotos, meta) {
+    nube = new Map(remotos);
     metaNube = meta ? firma(meta) : "";
 
     const dueno = localStorage.getItem("duenoLibros");
@@ -3688,7 +3913,6 @@ async function primeraCarga() {
 
     localStorage.setItem("duenoLibros", usuario.uid);
     ponerEstado("Todo sincronizado ✅");
-    escuchar();
 }
 
 async function entrar() {
@@ -3731,12 +3955,8 @@ onAuthStateChanged(auth, async user => {
         document.getElementById("infoTitulo").textContent.includes("Ajustes")) abrirAjustes();
 
     if (user) {
-        try {
-            await primeraCarga();
-        } catch (err) {
-            console.error(err);
-            ponerEstado("No se pudo sincronizar. Comprueba la conexión y la base de datos.");
-        }
+        ponerEstado("Sincronizando…");
+        escuchar();
     }
 });
 </script>
