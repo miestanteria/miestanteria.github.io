@@ -1037,6 +1037,7 @@ body.noche { background: radial-gradient(circle at 50% 0, #3a2a3f, #191320 60%) 
 @keyframes flotar { 50% { transform: translateY(-6px) rotate(3deg); } }
 @keyframes asomar { from { opacity: 0; transform: translateY(14px) scale(0.9); } }
 @keyframes dibujar { from { stroke-dashoffset: 1; } }
+#saludo { cursor: pointer; user-select: none; }
 </style>
 </head>
 
@@ -1768,17 +1769,60 @@ function actualizarNumero(id, valor) {
     }
 }
 
-// Saludo según la hora y lo leído este año
-function actualizarSaludo() {
-    const ahora = new Date();
-    const hora = ahora.getHours();
-    const saludo = hora >= 6 && hora < 13 ? "Buenos días" : hora >= 13 && hora < 21 ? "Buenas tardes" : "Buenas noches";
-    const n = libros.filter(l => l.estado === "Leído" && String(l.anio) === String(ahora.getFullYear())).length;
-    const resumen = n === 0 ? "¿qué leemos hoy?"
-        : n === 1 ? "ya llevas 1 libro este año"
-        : `ya llevas ${n} libros este año`;
-    document.getElementById("saludo").textContent = `${saludo}, ${resumen}`;
+// Saludo según la hora y lo leído: cambia en cada visita y al pulsarlo
+const SALUDOS = {
+    madrugada: ["¿Un capítulo más y a dormir?", "Las mejores historias no miran el reloj", "Shh… los libros también duermen",
+        "Trasnochando con un buen libro, ¿eh?", "Mañana habrá sueño, pero qué final"],
+    manana: ["Buenos días, ¿café y unas páginas?", "Un buen día empieza con un marcapáginas", "Buenos días, las baldas te esperaban",
+        "Hoy huele a libro nuevo", "Buenos días, ¿qué historia toca?"],
+    tarde: ["Buenas tardes, hora de manta y libro", "¿Una pausa para leer?", "La tarde pide una buena historia",
+        "Buenas tardes, ratoncito de biblioteca", "Un sofá, una taza y tú"],
+    noche: ["Buenas noches, ¿qué leemos?", "Luz baja y página abierta", "La noche es para las historias",
+        "Buenas noches, tu libro te echaba de menos", "Solo veinte páginas… o doscientas"],
+    siempre: ["Tantos mundos y tan poco tiempo", "¿A qué personaje visitamos hoy?", "Qué bonita te está quedando la estantería",
+        "Un libro abierto es una puerta", "Aquí siempre hay sitio para uno más", "Se busca lector para historia impaciente",
+        "Leer cuenta como viajar", "Ningún marcapáginas se ha quedado sin trabajo"]
+};
+
+// Frases que dependen de tus libros
+function frasesPersonales() {
+    const anio = String(new Date().getFullYear());
+    const leidos = libros.filter(l => l.estado === "Leído" && String(l.anio) === anio).length;
+    const pendientes = libros.filter(l => l.estado === "Pendiente").length;
+    const leyendo = libros.filter(l => l.estado === "Leyendo");
+    const favoritos = libros.filter(l => l.favorito).length;
+    const frases = [];
+
+    if (!libros.length) return ["Tu primera historia te está esperando", "Una estantería vacía es una promesa"];
+    if (leidos === 1) frases.push("Ya llevas 1 libro este año", "Primer libro del año: ¡arrancamos!");
+    if (leidos > 1) frases.push(`Ya llevas ${leidos} libros este año`, `${leidos} historias vividas en ${anio}`,
+        `${leidos} libros este año, ¡qué máquina!`);
+    if (pendientes === 1) frases.push("Hay 1 libro esperando su turno");
+    if (pendientes > 1) frases.push(`Hay ${pendientes} libros haciendo cola`, `${pendientes} pendientes te miran de reojo`);
+    if (leyendo.length) frases.push(`«${leyendo[0].titulo}» te espera donde lo dejaste`, `¿Qué tal va «${leyendo[0].titulo}»?`);
+    if (favoritos > 1) frases.push(`${favoritos} favoritos brillando en las baldas`);
+    return frases;
 }
+
+let azarSaludo = Math.random();
+
+function actualizarSaludo() {
+    const hora = new Date().getHours();
+    const momento = hora < 6 ? "madrugada" : hora < 13 ? "manana" : hora < 21 ? "tarde" : "noche";
+    const propias = frasesPersonales();
+    // Las personales van repetidas para que salgan más a menudo
+    const frases = [...SALUDOS[momento], ...SALUDOS.siempre, ...propias, ...propias];
+    document.getElementById("saludo").textContent = frases[Math.floor(azarSaludo * frases.length)];
+}
+
+document.getElementById("saludo").addEventListener("click", e => {
+    const anterior = e.target.textContent;
+    for (let i = 0; i < 10 && e.target.textContent === anterior; i++) {
+        azarSaludo = Math.random();
+        actualizarSaludo();
+    }
+    animar(e.target, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], 300);
+});
 
 function actualizarEstadisticas() {
     actualizarSaludo();
