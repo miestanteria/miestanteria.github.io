@@ -1213,6 +1213,28 @@ body.noche { background: radial-gradient(circle at 50% 0, #3a2a3f, #191320 60%) 
 /* Al cerrar, el libro encoge poco a poco mientras se desvanece */
 #modal .modal-content { transform: scale(0.95); transition: transform 0.25s ease; }
 #modal.activo .modal-content { transform: none; }
+
+/* ÁNIMO DEL LIBRO */
+.zona-animo label { display: block; margin: 14px 0 6px; }
+#modalAnimos { display: flex; flex-wrap: wrap; gap: 6px; }
+#modal .animo, #modal .animo:hover { width: 42px; height: 42px; margin: 0; padding: 2px; border: none; border-radius: 50%; background: none; box-shadow: none; opacity: 0.55; }
+#modal .animo:hover { opacity: 1; transform: translateY(-3px) rotate(-6deg); }
+#modal .animo[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 3px #e8b93f; }
+#nombreAnimo { margin: 6px 0 0; font-size: 15px; color: #8b5a2b; }
+.noche #nombreAnimo { color: #e8cfa6; }
+.cara { display: inline-block; line-height: 0; }
+.cara svg { width: 100%; height: 100%; }
+.animo .cara { width: 100%; height: 100%; }
+.cara-lomo { position: absolute; bottom: 5px; left: 50%; translate: -50% 0; width: 24px; height: 24px; z-index: 2; }
+.cara-carrusel { width: 26px; height: 26px; margin-left: 8px; vertical-align: middle; }
+/* Ocho ánimos, centrados en dos filas de cuatro */
+.zona-animo { text-align: center; }
+#modalAnimos { display: grid; grid-template-columns: repeat(4, 44px); justify-content: center; gap: 8px 14px; }
+#modal .animo, #modal .animo:hover { width: 44px; height: 44px; }
+#modal .zona-animo label { text-align: left; }
+
+.ajuste-interruptor { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; margin-top: 16px; font-size: 16px; }
+.sin-caras .cara-lomo { display: none; }
 </style>
 </head>
 
@@ -1709,7 +1731,24 @@ function abrirAjustes() {
     marcarVista();
 
     seccion("🌙 Tema", "Modo claro u oscuro.", interruptor);
-    seccion("📚 Vista de los libros", "Con la portada a la vista o solo el lomo.", ...vistas);
+    const vista = seccion("📚 Vista de los libros", "Con la portada a la vista o solo el lomo.", ...vistas);
+
+    // Interruptor para las caritas de ánimo de la estantería
+    const fila = crear("div", "", "ajuste-interruptor");
+    const rotulo = crear("span", "Mostrar las caritas en los libros");
+    const control = crear("label", "", "switch");
+    const casilla = crear("input");
+    casilla.type = "checkbox";
+    casilla.id = "verCaras";
+    casilla.checked = !document.body.classList.contains("sin-caras");
+    casilla.setAttribute("aria-label", rotulo.textContent);
+    casilla.onchange = () => {
+        document.body.classList.toggle("sin-caras", !casilla.checked);
+        recordar("verCaras", casilla.checked ? "si" : "no");
+    };
+    control.append(casilla, crear("span", "", "slider"));
+    fila.append(rotulo, control);
+    vista.append(fila);
 
     const etiquetas = nombresEtiquetas().map(n => boton(n, () => abrirEtiqueta(n)));
     seccion("🏷 Etiquetas",
@@ -2382,6 +2421,7 @@ function escribirDatos() {
     document.getElementById("carruselEstrellas").replaceChildren(...crearEstrellas(libro.valoracion || 0));
     document.getElementById("carruselDatos").textContent =
         [libro.autor, libro.anio].filter(Boolean).join(" · ");
+    if (ANIMOS[libro.animo]) document.getElementById("carruselDatos").append(caraAnimo(libro.animo, "cara cara-carrusel"));
     document.getElementById("carruselNotas").textContent = [libro.notas, libro.notas2].filter(Boolean).join("\n");
     document.getElementById("carruselContador").textContent =
         `${posicionCarrusel % favoritosCarrusel.length + 1} de ${favoritosCarrusel.length}`;
@@ -2713,6 +2753,7 @@ document.getElementById("modalTituloInput").addEventListener("keydown", e => {
 try {
     if (localStorage.getItem("modoNoche") === "si") document.body.classList.add("noche");
     if (localStorage.getItem("vistaLibros") === "lomos") document.body.classList.add("lomos");
+    if (localStorage.getItem("verCaras") === "no") document.body.classList.add("sin-caras");
 } catch { /* sin almacenamiento: se queda de día */ }
 
 // =====================================================
@@ -2949,6 +2990,7 @@ setInterval(buscarVersionNueva, 10 * 60 * 1000);
     let animaciones = [];
 
     function abrirComoLibro() {
+        marcarAnimo();
         animaciones.forEach(a => a.cancel());
         animaciones = [];
         hoja.querySelector(".tapa")?.remove();
@@ -3053,6 +3095,68 @@ setInterval(buscarVersionNueva, 10 * 60 * 1000);
         if (abierto && !estabaAbierto) abrirComoLibro();
         estabaAbierto = abierto;
     }).observe(modal, { attributes: true, attributeFilter: ["class"] });
+})();
+
+// =====================================================
+// 🥹 ÁNIMO: cómo te dejó cada libro
+// =====================================================
+
+const ANIMOS = (() => {
+    const t = "#5c1f1f";                                   // el trazo de tu icono
+    const ojos = `<circle cx="11" cy="14" r="2" fill="${t}"/><circle cx="21" cy="14" r="2" fill="${t}"/>`;
+    const corazon = x => `<path fill="#f76b60" stroke-width="1.2" d="M${x} 17.500c-3-2-4.500-3.500-4.500-5.200a2.300 2.300 0 0 1 4.500-.8 2.300 2.300 0 0 1 4.500.8c0 1.700-1.500 3.200-4.500 5.200z"/>`;
+    return {
+        enamorada: ["Me enamoró", "#ffd9d4", corazon(10.500) + corazon(21.500) + `<path d="M11 21q5 5 10 0"/>`],
+        feliz: ["Me hizo feliz", "#ffe39a", `<path d="M8.500 14q2.500-3.500 5 0M18.500 14q2.500-3.500 5 0"/><path fill="#fffaf0" d="M10 19h12q-1 7-6 7t-6-7z"/>`],
+        llorando: ["Me hizo llorar", "#cfe3ff", ojos + `<path d="M11 24q5-5 10 0"/><path fill="#6fa8ef" stroke-width="1.2" d="M9 17q3 4 0 5.500-3-1.500 0-5.500zM23 17q3 4 0 5.500-3-1.500 0-5.500z"/>`],
+        shock: ["Me dejó en shock", "#e6d8ff", `<circle cx="11" cy="13" r="3" fill="#fffaf0"/><circle cx="21" cy="13" r="3" fill="#fffaf0"/><circle cx="11" cy="13" r=".8" fill="${t}"/><circle cx="21" cy="13" r=".8" fill="${t}"/><ellipse cx="16" cy="22.500" rx="3" ry="4" fill="${t}"/>`],
+        pensativa: ["Me hizo pensar", "#d9efd3", ojos + `<path d="M8 9q3-2 6 0M19 7.500q3-1 5 1M12 22q4-1.500 8-.5"/>`],
+        aburrida: ["Me aburrió", "#e6ddd1", `<path d="M8 14h6M18 14h6M12 23h8"/>`],
+        miedo: ["Me dio miedo", "#d5e4e0", `<circle cx="11" cy="14" r="2.800" fill="#fffaf0"/><circle cx="21" cy="14" r="2.800" fill="#fffaf0"/><circle cx="11" cy="14.500" r="1.200" fill="${t}"/><circle cx="21" cy="14.500" r="1.200" fill="${t}"/><path d="M8 9.500q2-3 6-2.500M24 9.500q-2-3-6-2.500M10 23.500l2-2 2 2 2-2 2 2 2-2 2 2"/>`],
+        enfadada: ["Me enfadó", "#ffc2a8", ojos + `<path d="M8 8.500l6 3M24 8.500l-6 3M11 23.500q5-4 10 0"/>`]
+    };
+})();
+
+function caraAnimo(clave, clase = "cara") {
+    const [nombre, color, rasgos] = ANIMOS[clave];
+    const caja = crear("span", "", clase);
+    caja.title = nombre;
+    caja.innerHTML = `<svg viewBox="0 0 32 32" role="img" aria-label="${nombre}" fill="none" stroke="#5c1f1f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="16" r="14.5" fill="${color}" stroke-width="2.2"/>${rasgos}</svg>`;
+    return caja;
+}
+
+function marcarAnimo() {
+    document.querySelectorAll("#modalAnimos .animo").forEach(b =>
+        b.setAttribute("aria-pressed", String(b.dataset.animo === borrador?.animo)));
+    document.getElementById("nombreAnimo").textContent = ANIMOS[borrador?.animo]?.[0] || "Sin elegir";
+}
+
+// El selector va en la página de detalles, debajo de las estrellas
+(function () {
+    const zona = crear("div", "", "zona-animo");
+    const fila = crear("div");
+    fila.id = "modalAnimos";
+    const nombre = crear("p");
+    nombre.id = "nombreAnimo";
+
+    for (const clave of Object.keys(ANIMOS)) {
+        const b = crear("button", "", "animo");
+        b.type = "button";
+        b.dataset.animo = clave;
+        b.append(caraAnimo(clave));
+        b.onclick = () => {
+            borrador.animo = borrador.animo === clave ? "" : clave;    // otro toque lo quita
+            marcarAnimo();
+            animar(b, [{ transform: "scale(0.7) rotate(-12deg)" }, { transform: "scale(1)" }]);
+        };
+        fila.append(b);
+    }
+    zona.append(crear("label", "¿Cómo te dejó?"), fila, nombre);
+
+    let estrellas = document.getElementById("estrellas");
+    const pagina = estrellas.closest(".modal-body");
+    while (estrellas.parentElement !== pagina) estrellas = estrellas.parentElement;
+    estrellas.after(zona);
 })();
 
 // Años plegados (se recuerdan mientras la página esté abierta)
@@ -3395,6 +3499,7 @@ function renderizar() {
 
                 const original = libros[libro.index];
                 div.libroRef = original;
+                if (ANIMOS[libro.animo]) div.append(caraAnimo(libro.animo, "cara cara-lomo"));
                 if (seleccion.has(original)) div.classList.add("marcado");
 
                 div.onclick = e => {
@@ -3866,6 +3971,7 @@ function guardarCambios() {
             valoracion: borrador.valoracion,
             notas: document.getElementById("modalNotas").value,
             notas2: document.getElementById("modalNotas2").value,
+            animo: borrador.animo || "",
             estado: document.getElementById("modalEstado").value,
             etiquetas: [...borrador.etiquetas],
             caratula: borrador.caratula,
@@ -3893,6 +3999,7 @@ function guardarCambios() {
         libro.color = ColorManager.get();
         libro.notas = document.getElementById("modalNotas").value;
         libro.notas2 = document.getElementById("modalNotas2").value;
+        libro.animo = borrador.animo || "";
 
         libro.valoracion = borrador.valoracion;
         libro.estado = document.getElementById("modalEstado").value;
