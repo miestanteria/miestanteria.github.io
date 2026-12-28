@@ -3023,6 +3023,11 @@ setInterval(buscarVersionNueva, 10 * 60 * 1000);
             [{ opacity: 1, offset: 0 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.5 }, { opacity: 0, offset: 1 }],
             { duration: apertura, delay: vuelo, fill: "both" });
         animaciones = [salidaLibro, abrirHoja, girarTapa, verDorso, ocultarCara];
+        // En una sola página no hay reverso: la portada se ve hasta que se desvanece
+        if (!enDosPaginas) {
+            verDorso.cancel();
+            ocultarCara.cancel();
+        }
 
         girarTapa.onfinish = () => {
             // 3) la hoja en blanco se desvanece y aparecen los campos
