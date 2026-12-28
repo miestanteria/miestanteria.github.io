@@ -1210,6 +1210,9 @@ body.noche { background: radial-gradient(circle at 50% 0, #3a2a3f, #191320 60%) 
 #modal .libro-marco.en-notas .doblez { right: auto; left: 18px; }
 #modal .libro-marco .doblez:hover { color: #a8453a; }
 .noche #modal .libro-marco .doblez:hover { color: #fffaf3; }
+/* Al cerrar, el libro encoge poco a poco mientras se desvanece */
+#modal .modal-content { transform: scale(0.95); transition: transform 0.25s ease; }
+#modal.activo .modal-content { transform: none; }
 </style>
 </head>
 
@@ -3045,6 +3048,8 @@ setInterval(buscarVersionNueva, 10 * 60 * 1000);
     let estabaAbierto = false;
     new MutationObserver(() => {
         const abierto = modal.classList.contains("activo");
+        // Si se cierra a media apertura, se deja como está y solo se desvanece
+        if (!abierto && estabaAbierto) animaciones.forEach(x => x.pause());
         if (abierto && !estabaAbierto) abrirComoLibro();
         estabaAbierto = abierto;
     }).observe(modal, { attributes: true, attributeFilter: ["class"] });
